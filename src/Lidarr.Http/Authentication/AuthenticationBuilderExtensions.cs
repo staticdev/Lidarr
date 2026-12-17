@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Diacritical;
+using Lidarr.Http.Extensions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -142,6 +143,18 @@ namespace Lidarr.Http.Authentication
                     options.GetClaimsFromUserInfoEndpoint = true;
                     options.SaveTokens = true;
 
+                    options.Events.OnMessageReceived = context =>
+                    {
+                        context.Response.Headers.DisableCache();
+                        return Task.CompletedTask;
+                    };
+
+                    options.Events.OnSignedOutCallbackRedirect = context =>
+                    {
+                        context.Response.Headers.DisableCache();
+                        return Task.CompletedTask;
+                    };
+
                     options.Events.OnTicketReceived = context =>
                     {
                         var idToken = context.Properties?.GetTokenValue("id_token");
@@ -181,6 +194,7 @@ namespace Lidarr.Http.Authentication
                     options.Events.OnRemoteFailure = context =>
                     {
                         Logger.Warn("OIDC authentication failed ({0})", context.Failure?.GetType().Name);
+                        context.Response.Headers.DisableCache();
 
                         context.HandleResponse();
                         context.Response.Redirect(configFileProvider.UrlBase + "/login?ssoFailed=true");

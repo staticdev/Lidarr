@@ -1,7 +1,6 @@
 using System;
 using Newtonsoft.Json;
 using NLog;
-using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 
 namespace NzbDrone.Core.Authentication
@@ -26,7 +25,7 @@ namespace NzbDrone.Core.Authentication
 
         public bool IsDiscoverable(string authority)
         {
-            if (authority.IsNullOrWhiteSpace())
+            if (!AuthenticationConfigurationExtensions.IsOidcAuthoritySecure(authority))
             {
                 return false;
             }
@@ -58,9 +57,12 @@ namespace NzbDrone.Core.Authentication
                     return false;
                 }
 
-                if (document.AuthorizationEndpoint.IsNullOrWhiteSpace() || document.TokenEndpoint.IsNullOrWhiteSpace())
+                if (!AuthenticationConfigurationExtensions.IsOidcAuthoritySecure(document.Issuer) ||
+                    !IsHttpsEndpoint(document.AuthorizationEndpoint) ||
+                    !IsHttpsEndpoint(document.TokenEndpoint) ||
+                    !IsHttpsEndpoint(document.JwksUri))
                 {
-                    _logger.Debug("OIDC configuration from {0} is missing the authorization or token endpoint", request.Url);
+                    _logger.Debug("OIDC configuration from {0} is missing valid HTTPS issuer, authorization, token or signing key URLs", request.Url);
 
                     return false;
                 }
@@ -74,10 +76,24 @@ namespace NzbDrone.Core.Authentication
                 return false;
             }
         }
+
+        private static bool IsHttpsEndpoint(string endpoint)
+        {
+            return Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) &&
+                   uri.Scheme == Uri.UriSchemeHttps &&
+                   uri.UserInfo.Length == 0 &&
+                   uri.Fragment.Length == 0;
+        }
     }
 
     public class OidcDiscoveryDocument
     {
+        [JsonProperty("issuer")]
+        public string Issuer { get; set; }
+
+        [JsonProperty("jwks_uri")]
+        public string JwksUri { get; set; }
+
         [JsonProperty("authorization_endpoint")]
         public string AuthorizationEndpoint { get; set; }
 
