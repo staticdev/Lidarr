@@ -219,5 +219,34 @@ namespace NzbDrone.Common.Test
 
             Assert.Throws<InvalidConfigFileException>(() => Subject.GetValue("key", "value"));
         }
+
+        [TestCase("OidcAuthority")]
+        [TestCase("OidcClientId")]
+        [TestCase("OidcClientSecret")]
+        [TestCase("OidcUserIdentifier")]
+        [TestCase("OidcScopes")]
+        public void should_read_oidc_settings_from_xml(string name)
+        {
+            _configFileContents = "<Config><" + name + ">xml-value</" + name + "></Config>";
+            var property = typeof(ConfigFileProvider).GetProperty(name);
+            property.GetValue(Subject).Should().Be("xml-value");
+        }
+
+        [TestCase("OidcAuthority", "https://identity.example.com")]
+        [TestCase("OidcClientId", "lidarr")]
+        [TestCase("OidcClientSecret", "test-secret")]
+        [TestCase("OidcUserIdentifier", "subject")]
+        [TestCase("OidcScopes", "openid email")]
+        public void should_prefer_bound_oidc_options_and_not_persist_their_values(string name, string value)
+        {
+            _configFileContents = "<Config><" + name + ">xml-value</" + name + "></Config>";
+            var options = new AuthOptions();
+            typeof(AuthOptions).GetProperty(name).SetValue(options, value);
+            Mocker.GetMock<IOptions<AuthOptions>>().SetupGet(o => o.Value).Returns(options);
+            var property = typeof(ConfigFileProvider).GetProperty(name);
+            property.GetValue(Subject).Should().Be(value);
+            Subject.SaveConfigDictionary(new Dictionary<string, object> { { name, value } });
+            _configFileContents.Should().Contain("xml-value").And.NotContain(value);
+        }
     }
 }
