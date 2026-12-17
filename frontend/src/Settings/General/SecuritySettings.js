@@ -10,8 +10,12 @@ import ClipboardButton from 'Components/Link/ClipboardButton';
 import ConfirmModal from 'Components/Modal/ConfirmModal';
 import { icons, inputTypes, kinds } from 'Helpers/Props';
 import translate from 'Utilities/String/translate';
+import OidcAuthenticationSettings from './OidcAuthenticationSettings';
 
 export const authenticationMethodOptions = [
+  { key: 'oidc', get value() {
+    return translate('Oidc');
+  } },
   {
     key: 'none',
     get value() {
@@ -132,6 +136,7 @@ class SecuritySettings extends Component {
       trustedNetworks
     } = settings;
 
+    const formsEnabled = authenticationMethod && authenticationMethod.value === 'forms';
     const authenticationEnabled = authenticationMethod && authenticationMethod.value !== 'none';
 
     return (
@@ -170,7 +175,7 @@ class SecuritySettings extends Component {
         }
 
         {
-          authenticationEnabled ?
+          formsEnabled ?
             <FormGroup>
               <FormLabel>
                 {translate('Username')}
@@ -187,7 +192,7 @@ class SecuritySettings extends Component {
         }
 
         {
-          authenticationEnabled ?
+          formsEnabled ?
             <FormGroup>
               <FormLabel>
                 {translate('Password')}
@@ -204,7 +209,7 @@ class SecuritySettings extends Component {
         }
 
         {
-          authenticationEnabled ?
+          formsEnabled ?
             <FormGroup>
               <FormLabel>{translate('PasswordConfirmation')}</FormLabel>
 
@@ -217,6 +222,8 @@ class SecuritySettings extends Component {
             </FormGroup> :
             null
         }
+
+        {authenticationMethod?.value === 'oidc' && <OidcAuthenticationSettings {...settings} onInputChange={onInputChange} />}
 
         <FormGroup>
           <FormLabel>

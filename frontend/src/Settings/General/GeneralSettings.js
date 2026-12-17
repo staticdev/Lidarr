@@ -19,6 +19,11 @@ import SecuritySettings from './SecuritySettings';
 import UpdateSettings from './UpdateSettings';
 
 const requiresRestartKeys = [
+  'oidcAuthority',
+  'oidcClientId',
+  'oidcClientSecret',
+  'oidcUserIdentifier',
+  'oidcScopes',
   'bindAddress',
   'port',
   'urlBase',

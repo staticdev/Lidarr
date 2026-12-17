@@ -19,6 +19,16 @@ namespace Lidarr.Http.Middleware
                 return false;
             }
 
+            if (request.Path.StartsWithSegments("/login", StringComparison.CurrentCultureIgnoreCase) ||
+                request.Path.StartsWithSegments("/logout", StringComparison.CurrentCultureIgnoreCase) ||
+                request.Path.StartsWithSegments("/loggedout", StringComparison.CurrentCultureIgnoreCase) ||
+                request.Path.StartsWithSegments("/reset-password", StringComparison.CurrentCultureIgnoreCase) ||
+                request.Path.StartsWithSegments("/signin-oidc", StringComparison.OrdinalIgnoreCase) ||
+                request.Path.StartsWithSegments("/signout-callback-oidc", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
             if (request.Query.ContainsKey("h"))
             {
                 return true;

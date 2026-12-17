@@ -7,6 +7,7 @@ using Lidarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
 using NLog;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Configuration;
 
 namespace Lidarr.Http.Middleware
 {
@@ -18,12 +19,15 @@ namespace Lidarr.Http.Middleware
 
         private readonly LidarrErrorPipeline _errorHandler;
         private readonly RequestDelegate _next;
+        private readonly IConfigFileProvider _config;
 
         public LoggingMiddleware(RequestDelegate next,
-            LidarrErrorPipeline errorHandler)
+            LidarrErrorPipeline errorHandler,
+            IConfigFileProvider config)
         {
             _next = next;
             _errorHandler = errorHandler;
+            _config = config;
         }
 
         public async Task InvokeAsync(HttpContext context)
@@ -65,8 +69,16 @@ namespace Lidarr.Http.Middleware
             }
         }
 
-        private static string GetRequestPathAndQuery(HttpRequest request)
+        private string GetRequestPathAndQuery(HttpRequest request)
         {
+            if (request.Path.Equals(_config.UrlBase + "/signin-oidc", StringComparison.OrdinalIgnoreCase) ||
+                request.Path.Equals(_config.UrlBase + "/signout-callback-oidc", StringComparison.OrdinalIgnoreCase) ||
+                request.Path.Equals("/signin-oidc", StringComparison.OrdinalIgnoreCase) ||
+                request.Path.Equals("/signout-callback-oidc", StringComparison.OrdinalIgnoreCase))
+            {
+                return request.Path;
+            }
+
             if (request.QueryString.Value.IsNotNullOrWhiteSpace() && request.QueryString.Value != "?")
             {
                 return string.Concat(request.Path, request.QueryString);
